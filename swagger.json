@@ -1,0 +1,124 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "My Recipe API",
+    "version": "1.0.0",
+    "description": "API de recettes qui interroge Claude."
+  },
+  "servers": [{ "url": "http://localhost:3000" }],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Vérifie que l'API répond",
+        "responses": {
+          "200": {
+            "description": "Message de bienvenue",
+            "content": { "text/html": { "schema": { "type": "string", "example": "Hello World MY RECIPE API!" } } }
+          }
+        }
+      }
+    },
+    "/ask-claude": {
+      "post": {
+        "summary": "Pose une question à Claude",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["question"],
+                "properties": {
+                  "question": { "type": "string", "example": "Donne-moi une recette de crêpes" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Réponse de Claude",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "answer": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Champ 'question' manquant",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": {
+            "description": "Limite de requêtes atteinte",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Erreur de l'API Anthropic ou erreur inattendue",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/upload-image": {
+      "post": {
+        "summary": "Upload une image pour le faire lire à Claude",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Image à analyser (JPEG, PNG, GIF ou WebP)"
+                  }
+                }
+              },
+              "encoding": {
+                "file": { "contentType": "image/jpeg, image/png, image/gif, image/webp" }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Réponse de Claude sur l'image",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "answer": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Aucun fichier envoyé",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Erreur de l'API Anthropic ou erreur inattendue",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" },
+          "details": { "type": "string" }
+        }
+      }
+    }
+  }
+}
