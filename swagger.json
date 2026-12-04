@@ -13,7 +13,14 @@
         "responses": {
           "200": {
             "description": "Message de bienvenue",
-            "content": { "text/html": { "schema": { "type": "string", "example": "Hello World MY RECIPE API!" } } }
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string",
+                  "example": "Hello World MY RECIPE API!"
+                }
+              }
+            }
           }
         }
       }
@@ -29,7 +36,10 @@
                 "type": "object",
                 "required": ["question"],
                 "properties": {
-                  "question": { "type": "string", "example": "Donne-moi une recette de crêpes" }
+                  "question": {
+                    "type": "string",
+                    "example": "Donne-moi une recette de crêpes"
+                  }
                 }
               }
             }
@@ -49,15 +59,27 @@
           },
           "400": {
             "description": "Champ 'question' manquant",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
           },
           "429": {
             "description": "Limite de requêtes atteinte",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
           },
           "500": {
             "description": "Erreur de l'API Anthropic ou erreur inattendue",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
           }
         }
       }
@@ -81,7 +103,9 @@
                 }
               },
               "encoding": {
-                "file": { "contentType": "image/jpeg, image/png, image/gif, image/webp" }
+                "file": {
+                  "contentType": "image/jpeg, image/png, image/gif, image/webp"
+                }
               }
             }
           }
@@ -100,11 +124,42 @@
           },
           "400": {
             "description": "Aucun fichier envoyé",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
           },
           "500": {
             "description": "Erreur de l'API Anthropic ou erreur inattendue",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/test": {
+      "get": {
+        "summary": "Test de l'API avec supabase",
+        "responses": {
+          "200": {
+            "description": "Lignes de la table test",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "type": "object" } }
+              }
+            }
+          },
+          "400": {
+            "description": "Erreur Supabase",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
           }
         }
       }

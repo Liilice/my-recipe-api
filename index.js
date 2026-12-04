@@ -1,8 +1,7 @@
 require("dotenv").config();
 const Anthropic = require("@anthropic-ai/sdk");
+const { createClient } = require("@supabase/supabase-js");
 const express = require("express");
-const app = express();
-const port = 3000;
 const { sendMessage, readImage } = require("./antropic");
 const swaggerUi = require("swagger-ui-express");
 const swaggerDocument = require("./swagger.json");
@@ -31,6 +30,11 @@ const handleError = (error, res) => {
     res.status(500).json({ error: "Unexpected error" });
   }
 };
+
+const app = express();
+const port = 3000;
+
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY);
 
 app.use(express.json());
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
@@ -101,6 +105,12 @@ app.post("/upload-image", upload.single("file"), async (req, res) => {
   } catch (error) {
     handleError(error, res);
   }
+});
+
+app.get('/test', async (req, res) => {
+  const { data, error } = await supabase.from('test').select('*');
+  if (error) return res.status(400).json({ error: error.message });
+  return res.json(data);
 });
 
 app.listen(port, () => {
