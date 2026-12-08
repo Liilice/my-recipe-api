@@ -17,10 +17,27 @@ const sendMessage = async (question) => {
     .join("");
 };
 
+const boxSchema = {
+  type: "object",
+  properties: {
+    x: { type: "number" },
+    y: { type: "number" },
+    width: { type: "number" },
+    height: { type: "number" },
+  },
+  required: ["x", "y", "width", "height"],
+  additionalProperties: false,
+};
+
+const optionalBox = (description) => ({
+  anyOf: [boxSchema, { type: "null" }],
+  description,
+});
+
 const readImage = async (imageBase64, mediaType, width, height) => {
   const response = await anthropic.messages.create({
     model: "claude-opus-5-5",
-    max_tokens: 2048,
+    max_tokens: 4096,
     messages: [
       {
         role: "user",
@@ -37,11 +54,15 @@ const readImage = async (imageBase64, mediaType, width, height) => {
           {
             type: "text",
             text: `Identifie la recette du plat sur cette image et rédige-la en français. Si l'image ne montre pas de plat, renseigne le champ "error" et laisse les autres champs vides.
-            L'image fait ${width} × ${height} pixels. Repère chaque photo présente dans l'image et renvoie-la dans le champ "photos" :
-            - "label" : une courte description de ce que montre la photo ;
-            - "x" et "y" : la position du coin en haut à gauche de la photo, en pixels, mesurée depuis le coin en haut à gauche de l'image ;
-            - "width" et "height" : la largeur et la hauteur de la photo, en pixels.
-            Les coordonnées doivent correspondre à l'image telle que tu la reçois et rester dans ses limites (x + width ≤ ${width}, y + height ≤ ${height}). Le rectangle doit coller au bord de la photo. S'il n'y a aucune photo, renvoie un tableau vide.`,
+
+L'image fait ${width} × ${height} pixels. Repère les photos présentes dans l'image et associe-les à la recette :
+- "thumbnail" : la photo qui montre le plat terminé, à utiliser comme miniature de la recette ;
+- "photo" de chaque ingrédient : la photo qui montre cet ingrédient ;
+- "photo" de chaque instruction : la photo qui illustre cette étape.
+Pour chaque photo :
+- "x" et "y" : la position du coin en haut à gauche de la photo, en pixels, mesurée depuis le coin en haut à gauche de l'image ;
+- "width" et "height" : la largeur et la hauteur de la photo, en pixels.
+Les coordonnées doivent correspondre à l'image telle que tu la reçois et rester dans ses limites (x + width ≤ ${width}, y + height ≤ ${height}). Le rectangle doit coller au bord de la photo. Si aucune photo ne correspond, mets null. N'invente pas de photo.`,
           },
         ],
       },
@@ -59,6 +80,7 @@ const readImage = async (imageBase64, mediaType, width, height) => {
             },
             titre: { type: "string" },
             description: { type: "string" },
+            thumbnail: optionalBox("Photo du plat terminé, sinon null"),
             ingredients: {
               type: "array",
               items: {
@@ -67,8 +89,9 @@ const readImage = async (imageBase64, mediaType, width, height) => {
                   quantity: { type: "number" },
                   mesure: { type: "string" },
                   name: { type: "string" },
+                  photo: optionalBox("Photo de l'ingrédient, sinon null"),
                 },
-                required: ["quantity", "mesure", "name"],
+                required: ["quantity", "mesure", "name", "photo"],
                 additionalProperties: false,
               },
             },
@@ -79,23 +102,9 @@ const readImage = async (imageBase64, mediaType, width, height) => {
                 properties: {
                   step: { type: "number" },
                   text: { type: "string" },
+                  photo: optionalBox("Photo de l'étape, sinon null"),
                 },
-                required: ["step", "text"],
-                additionalProperties: false,
-              },
-            },
-            photos: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  label: { type: "string" },
-                  x: { type: "number" },
-                  y: { type: "number" },
-                  width: { type: "number" },
-                  height: { type: "number" },
-                },
-                required: ["label", "x", "y", "width", "height"],
+                required: ["step", "text", "photo"],
                 additionalProperties: false,
               },
             },
@@ -104,9 +113,9 @@ const readImage = async (imageBase64, mediaType, width, height) => {
             "error",
             "titre",
             "description",
+            "thumbnail",
             "ingredients",
             "instructions",
-            "photos",
           ],
           additionalProperties: false,
         },
