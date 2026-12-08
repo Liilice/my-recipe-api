@@ -236,8 +236,6 @@ const EDITABLE_ITEM_FIELDS = {
   instructions: { text: "string" },
 };
 
-// Garde dans "body" seulement les champs de "allowed", en vérifiant leur type.
-// Renvoie { changes } ou { error } (message pour une réponse 400).
 const pickFields = (body, allowed) => {
   const changes = {};
   for (const [field, type] of Object.entries(allowed)) {
@@ -267,14 +265,12 @@ const updateRecipe = async (id, changes, res) => {
     .select()
     .maybeSingle();
 
-  // Vraie erreur Supabase (id invalide, RLS, connexion…).
   if (error) {
     console.error("Update failed:", error);
     return res
       .status(400)
       .json({ error: "Update failed", details: error.message });
   }
-  // Aucune ligne modifiée : la recette n'existe pas.
   if (!data) {
     return res.status(404).json({ error: "Recette non trouvée." });
   }
@@ -289,9 +285,6 @@ app.patch("/recipes/:id", async (req, res) => {
   await updateRecipe(req.params.id, changes, res);
 });
 
-// Modifie un seul ingrédient ou une seule étape, par sa position (à partir de 1).
-//   PATCH /recipes/1/ingredients/2   { "quantity": 300 }
-//   PATCH /recipes/1/instructions/3  { "text": "Laisser reposer 1 h." }
 app.patch("/recipes/:id/:section/:position", async (req, res) => {
   const { id, section, position } = req.params;
 
@@ -310,8 +303,6 @@ app.patch("/recipes/:id/:section/:position", async (req, res) => {
   const { changes, error: bodyError } = pickFields(req.body || {}, allowed);
   if (bodyError) return res.status(400).json({ error: bodyError });
 
-  // Les ingrédients et les étapes sont stockés dans un tableau de la recette :
-  // on lit le tableau, on modifie l'élément, puis on réenregistre le tableau.
   const { data: recipe, error } = await supabase
     .from("recipes")
     .select(section)
@@ -333,7 +324,6 @@ app.patch("/recipes/:id/:section/:position", async (req, res) => {
       error: `Position ${position} introuvable : la recette a ${items.length} élément(s) dans ${section}.`,
     });
   }
-  // On garde les autres champs de l'élément (image_url, step…).
   items[index] = { ...items[index], ...changes };
 
   await updateRecipe(id, { [section]: items }, res);
