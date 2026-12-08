@@ -13,58 +13,22 @@
         "responses": {
           "200": {
             "description": "Message de bienvenue",
-            "content": { "text/html": { "schema": { "type": "string", "example": "Hello World MY RECIPE API!" } } }
-          }
-        }
-      }
-    },
-    "/ask-claude": {
-      "post": {
-        "summary": "Pose une question à Claude",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["question"],
-                "properties": {
-                  "question": { "type": "string", "example": "Donne-moi une recette de crêpes" }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Réponse de Claude",
             "content": {
-              "application/json": {
+              "text/html": {
                 "schema": {
-                  "type": "object",
-                  "properties": { "answer": { "type": "string" } }
+                  "type": "string",
+                  "example": "Hello World MY RECIPE API!"
                 }
               }
             }
-          },
-          "400": {
-            "description": "Champ 'question' manquant",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
-          },
-          "429": {
-            "description": "Limite de requêtes atteinte",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
-          },
-          "500": {
-            "description": "Erreur de l'API Anthropic ou erreur inattendue",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           }
         }
       }
     },
     "/upload-image": {
       "post": {
-        "summary": "Upload une image pour le faire lire à Claude",
+        "summary": "Lit une recette sur une image et l'enregistre",
+        "description": "Claude identifie la recette et repère les photos de l'image. Chaque photo (plat terminé, ingrédient, étape) est découpée, envoyée dans le bucket Supabase `recipe_photo`, puis la recette est insérée dans la table `recipes` avec les URLs des images.",
         "requestBody": {
           "required": true,
           "content": {
@@ -81,30 +45,321 @@
                 }
               },
               "encoding": {
-                "file": { "contentType": "image/jpeg, image/png, image/gif, image/webp" }
+                "file": {
+                  "contentType": "image/jpeg, image/png, image/gif, image/webp"
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Réponse de Claude sur l'image",
+            "description": "Recette enregistrée, telle qu'elle est en base",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": { "answer": { "type": "string" } }
+                  "properties": {
+                    "recipe": { "$ref": "#/components/schemas/Recipe" }
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Aucun fichier envoyé",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "description": "Aucun fichier envoyé, type d'image non supporté, image trop grande, ou l'image ne montre pas de plat",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "L'image ne montre pas de plat." }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de requêtes Anthropic atteinte",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
           },
           "500": {
-            "description": "Erreur de l'API Anthropic ou erreur inattendue",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+            "description": "Échec de l'upload ou de l'insertion Supabase, erreur de l'API Anthropic, ou erreur inattendue",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": {
+                  "error": "Insert failed",
+                  "details": "new row violates row-level security policy for table \"recipes\""
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recipes": {
+      "get": {
+        "summary": "Liste toutes les recettes",
+        "responses": {
+          "200": {
+            "description": "Lignes de la table recipes, avec les colonnes générées par la base (id, created_at…).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Recipe" }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Erreur Supabase",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recipes/{id}": {
+      "get": {
+        "summary": "Récupère une recette par son ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "ID de la recette à récupérer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recette trouvée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recipe": { "$ref": "#/components/schemas/Recipe" }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recette non trouvée",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "Recette non trouvée." }
+              }
+            }
+          },
+          "400": {
+            "description": "ID invalide ou erreur Supabase",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Supprime une recette par son ID",
+        "description": "Supprime la ligne de la table recipes, puis ses images du bucket recipe_photo. Si la suppression des images échoue, la recette reste supprimée et l'erreur est seulement affichée dans les logs du serveur.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "ID de la recette à supprimer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recette supprimée, telle qu'elle était en base",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recipe": { "$ref": "#/components/schemas/Recipe" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID invalide ou erreur Supabase",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": {
+                  "error": "Delete failed",
+                  "details": "invalid input syntax for type bigint: \"abc\""
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recette non trouvée",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "Recette non trouvée." }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Modifie une recette par son ID",
+        "description": "Met à jour uniquement les champs envoyés. Champs acceptés : title, description, ingredients, instructions. Les tableaux ingredients et instructions sont remplacés en entier : renvoie aussi les image_url existants pour les garder.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "ID de la recette à modifier"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RecipeUpdate" },
+              "example": {
+                "title": "Crêpes au sucre",
+                "description": "Des crêpes fines et légères."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recette modifiée, telle qu'elle est en base",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recipe": { "$ref": "#/components/schemas/Recipe" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Aucun champ modifiable, champ du mauvais type, ID invalide ou erreur Supabase",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "Le champ 'title' doit être de type string" }
+              }
+            }
+          },
+          "404": {
+            "description": "Recette non trouvée",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "Recette non trouvée." }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recipes/{id}/{section}/{position}": {
+      "patch": {
+        "summary": "Modifie un seul ingrédient ou une seule étape",
+        "description": "Modifie l'élément à la position donnée (à partir de 1) dans ingredients ou instructions. Seuls les champs envoyés changent, les autres (image_url, step…) sont conservés. Champs acceptés : quantity, mesure, name pour ingredients ; text pour instructions.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" },
+            "description": "ID de la recette"
+          },
+          {
+            "name": "section",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "enum": ["ingredients", "instructions"] },
+            "description": "Partie de la recette à modifier"
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 1 },
+            "description": "Position de l'élément dans la liste, à partir de 1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/IngredientUpdate" },
+                  { "$ref": "#/components/schemas/InstructionUpdate" }
+                ]
+              },
+              "examples": {
+                "ingredient": {
+                  "summary": "section = ingredients",
+                  "value": { "quantity": 300, "mesure": "g" }
+                },
+                "instruction": {
+                  "summary": "section = instructions",
+                  "value": { "text": "Laisser reposer la pâte 1 h." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recette complète, à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recipe": { "$ref": "#/components/schemas/Recipe" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Position invalide, aucun champ modifiable, champ du mauvais type, ou erreur Supabase",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "Le champ 'quantity' doit être de type number" }
+              }
+            }
+          },
+          "404": {
+            "description": "Recette, section ou position introuvable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": {
+                  "error": "Position 5 introuvable : la recette a 2 élément(s) dans ingredients."
+                }
+              }
+            }
           }
         }
       }
@@ -117,6 +372,86 @@
         "properties": {
           "error": { "type": "string" },
           "details": { "type": "string" }
+        }
+      },
+      "Recipe": {
+        "type": "object",
+        "description": "Ligne de la table recipes. Les colonnes générées par la base (id, created_at…) sont aussi renvoyées.",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "title": { "type": "string", "example": "Crêpes au sucre" },
+          "description": { "type": "string" },
+          "thumbnail_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL publique de la photo du plat terminé, null si aucune",
+            "example": "https://xxx.supabase.co/storage/v1/object/public/recipe_photo/crepes_au_sucre_1765200000000/crepes_au_sucre_1765200000000_thumbnail.png"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Ingredient" }
+          },
+          "instructions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Instruction" }
+          }
+        }
+      },
+      "Ingredient": {
+        "type": "object",
+        "properties": {
+          "quantity": { "type": "number", "example": 250 },
+          "mesure": { "type": "string", "example": "g" },
+          "name": { "type": "string", "example": "farine" },
+          "image_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL publique de la photo de l'ingrédient, null si aucune"
+          }
+        }
+      },
+      "Instruction": {
+        "type": "object",
+        "properties": {
+          "step": { "type": "integer", "example": 1 },
+          "text": { "type": "string", "example": "Mélanger la farine et les œufs." },
+          "image_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL publique de la photo de l'étape, null si aucune"
+          }
+        }
+      },
+      "RecipeUpdate": {
+        "type": "object",
+        "description": "Champs à modifier. Au moins un champ est requis.",
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "ingredients": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Ingredient" }
+          },
+          "instructions": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Instruction" }
+          }
+        }
+      },
+      "IngredientUpdate": {
+        "type": "object",
+        "description": "Champs d'un ingrédient à modifier. Au moins un champ est requis.",
+        "properties": {
+          "quantity": { "type": "number" },
+          "mesure": { "type": "string" },
+          "name": { "type": "string" }
+        }
+      },
+      "InstructionUpdate": {
+        "type": "object",
+        "description": "Champs d'une étape à modifier.",
+        "properties": {
+          "text": { "type": "string" }
         }
       }
     }
