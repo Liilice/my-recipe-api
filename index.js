@@ -9,7 +9,11 @@ const upload = multer({ storage: multer.memoryStorage() });
 const sharp = require("sharp");
 const { imageSize } = require("image-size");
 const { resizedSize } = require("./resize");
-const { supabase, uploadImageToSupabase } = require("./supabase");
+const {
+  supabase,
+  uploadImageToSupabase,
+  deleteRecipeImages,
+} = require("./supabase");
 
 const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
@@ -35,7 +39,10 @@ const cropBox = async (imageBuffer, box, imageWidth, imageHeight) => {
   const height = bottom - top;
   if (width <= 0 || height <= 0) return null;
 
-  return sharp(imageBuffer).extract({ left, top, width, height }).png().toBuffer();
+  return sharp(imageBuffer)
+    .extract({ left, top, width, height })
+    .png()
+    .toBuffer();
 };
 
 const handleError = (error, res) => {
@@ -60,21 +67,6 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.get("/", (req, res) => {
   res.send("Hello World MY RECIPE API!");
 });
-
-app.post("/ask-claude", async (req, res) => {
-  const question = req.body?.question;
-  if (!question) {
-    return res.status(400).json({ error: "Le champ 'question' est requis" });
-  }
-
-  try {
-    const answer = await sendMessage(question);
-    res.json({ answer });
-  } catch (error) {
-    handleError(error, res);
-  }
-});
-
 
 app.post("/upload-image", upload.single("file"), async (req, res) => {
   if (!req.file) {
@@ -143,22 +135,24 @@ app.post("/upload-image", upload.single("file"), async (req, res) => {
       delete part.photo;
     }
 
-    const { data, error } = await supabase.from("recipes").insert({
-      title: answer.titre,
-      description: answer.description,
-      thumbnail_url: answer.thumbnail?.imagePathUrl || null,
-      ingredients: answer.ingredients.map((ingredient) => ({
-        quantity: ingredient.quantity,
-        mesure: ingredient.mesure,
-        name: ingredient.name,
-        image_url: ingredient.imagePathUrl || null,
-      })),
-      instructions: answer.instructions.map((instruction) => ({
-        step: instruction.step,
-        text: instruction.text,
-        image_url: instruction.imagePathUrl || null,
-      })),
-    })
+    const { data, error } = await supabase
+      .from("recipes")
+      .insert({
+        title: answer.titre,
+        description: answer.description,
+        thumbnail_url: answer.thumbnail?.imagePathUrl || null,
+        ingredients: answer.ingredients.map((ingredient) => ({
+          quantity: ingredient.quantity,
+          mesure: ingredient.mesure,
+          name: ingredient.name,
+          image_url: ingredient.imagePathUrl || null,
+        })),
+        instructions: answer.instructions.map((instruction) => ({
+          step: instruction.step,
+          text: instruction.text,
+          image_url: instruction.imagePathUrl || null,
+        })),
+      })
       .select()
       .single();
 
@@ -175,10 +169,174 @@ app.post("/upload-image", upload.single("file"), async (req, res) => {
   }
 });
 
-app.get("/test", async (req, res) => {
-  const { data, error } = await supabase.from("test").select("*");
+app.get("/recipes", async (req, res) => {
+  const { data, error } = await supabase.from("recipes").select("*");
   if (error) return res.status(400).json({ error: error.message });
   return res.json(data);
+});
+
+app.get("/recipes/:id", async (req, res) => {
+  const { id } = req.params;
+  const { data, error } = await supabase
+    .from("recipes")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Select failed:", error);
+    return res
+      .status(400)
+      .json({ error: "Select failed", details: error.message });
+  }
+  if (!data) {
+    return res.status(404).json({ error: "Recette non trouvée." });
+  }
+  res.json({ recipe: data });
+});
+
+app.delete("/recipes/:id", async (req, res) => {
+  const { id } = req.params;
+  const { data, error } = await supabase
+    .from("recipes")
+    .delete()
+    .eq("id", id)
+    .select()
+    .maybeSingle();
+
+  if (error) {
+    console.error("Delete failed:", error);
+    return res
+      .status(400)
+      .json({ error: "Delete failed", details: error.message });
+  }
+  if (!data) {
+    return res.status(404).json({ error: "Recette non trouvée." });
+  }
+
+  try {
+    await deleteRecipeImages(data);
+  } catch (storageError) {
+    console.error("Image cleanup failed:", storageError);
+  }
+
+  res.json({ recipe: data });
+});
+
+// Champs modifiables et leur type attendu. Les autres (id, thumbnail_url,
+// image_url…) sont gérés par le serveur et ne peuvent pas être modifiés ici.
+const EDITABLE_FIELDS = {
+  title: "string",
+  description: "string",
+  ingredients: "array",
+  instructions: "array",
+};
+const EDITABLE_ITEM_FIELDS = {
+  ingredients: { quantity: "number", mesure: "string", name: "string" },
+  instructions: { text: "string" },
+};
+
+// Garde dans "body" seulement les champs de "allowed", en vérifiant leur type.
+// Renvoie { changes } ou { error } (message pour une réponse 400).
+const pickFields = (body, allowed) => {
+  const changes = {};
+  for (const [field, type] of Object.entries(allowed)) {
+    if (!(field in body)) continue;
+    const value = body[field];
+    const valid =
+      type === "array" ? Array.isArray(value) : typeof value === type;
+    if (!valid) {
+      return { error: `Le champ '${field}' doit être de type ${type}` };
+    }
+    changes[field] = value;
+  }
+  if (Object.keys(changes).length === 0) {
+    return {
+      error: `Aucun champ à modifier. Champs acceptés : ${Object.keys(allowed).join(", ")}`,
+    };
+  }
+  return { changes };
+};
+
+// Enregistre "changes" sur la recette "id" et répond avec la recette à jour.
+const updateRecipe = async (id, changes, res) => {
+  const { data, error } = await supabase
+    .from("recipes")
+    .update(changes)
+    .eq("id", id)
+    .select()
+    .maybeSingle();
+
+  // Vraie erreur Supabase (id invalide, RLS, connexion…).
+  if (error) {
+    console.error("Update failed:", error);
+    return res
+      .status(400)
+      .json({ error: "Update failed", details: error.message });
+  }
+  // Aucune ligne modifiée : la recette n'existe pas.
+  if (!data) {
+    return res.status(404).json({ error: "Recette non trouvée." });
+  }
+  res.json({ recipe: data });
+};
+
+// Modifie les champs principaux d'une recette.
+app.patch("/recipes/:id", async (req, res) => {
+  const { changes, error } = pickFields(req.body || {}, EDITABLE_FIELDS);
+  if (error) return res.status(400).json({ error });
+
+  await updateRecipe(req.params.id, changes, res);
+});
+
+// Modifie un seul ingrédient ou une seule étape, par sa position (à partir de 1).
+//   PATCH /recipes/1/ingredients/2   { "quantity": 300 }
+//   PATCH /recipes/1/instructions/3  { "text": "Laisser reposer 1 h." }
+app.patch("/recipes/:id/:section/:position", async (req, res) => {
+  const { id, section, position } = req.params;
+
+  const allowed = EDITABLE_ITEM_FIELDS[section];
+  if (!allowed) {
+    return res.status(404).json({
+      error: `Section inconnue : ${section}. Sections acceptées : ${Object.keys(EDITABLE_ITEM_FIELDS).join(", ")}`,
+    });
+  }
+  const index = Number(position) - 1;
+  if (!Number.isInteger(index) || index < 0) {
+    return res
+      .status(400)
+      .json({ error: "La position doit être un entier à partir de 1" });
+  }
+  const { changes, error: bodyError } = pickFields(req.body || {}, allowed);
+  if (bodyError) return res.status(400).json({ error: bodyError });
+
+  // Les ingrédients et les étapes sont stockés dans un tableau de la recette :
+  // on lit le tableau, on modifie l'élément, puis on réenregistre le tableau.
+  const { data: recipe, error } = await supabase
+    .from("recipes")
+    .select(section)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    console.error("Select failed:", error);
+    return res
+      .status(400)
+      .json({ error: "Select failed", details: error.message });
+  }
+  if (!recipe) {
+    return res.status(404).json({ error: "Recette non trouvée." });
+  }
+
+  const items = recipe[section] || [];
+  if (index >= items.length) {
+    return res.status(404).json({
+      error: `Position ${position} introuvable : la recette a ${items.length} élément(s) dans ${section}.`,
+    });
+  }
+  // On garde les autres champs de l'élément (image_url, step…).
+  items[index] = { ...items[index], ...changes };
+
+  await updateRecipe(id, { [section]: items }, res);
 });
 
 app.listen(port, () => {

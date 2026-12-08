@@ -20,4 +20,24 @@ const uploadImageToSupabase = async (imageBuffer, fileName) => {
   return supabase.storage.from(BUCKET).getPublicUrl(data.path).data.publicUrl;
 };
 
-module.exports = { supabase, uploadImageToSupabase };
+const pathFromPublicUrl = (url) => {
+  const marker = `/object/public/${BUCKET}/`;
+  const index = url.indexOf(marker);
+  return index === -1 ? null : decodeURIComponent(url.slice(index + marker.length));
+};
+
+// Supprime du bucket toutes les images d'une recette (thumbnail, ingrédients, étapes).
+const deleteRecipeImages = async (recipe) => {
+  const urls = [
+    recipe.thumbnail_url,
+    ...(recipe.ingredients || []).map((ingredient) => ingredient.image_url),
+    ...(recipe.instructions || []).map((instruction) => instruction.image_url),
+  ];
+  const paths = urls.filter(Boolean).map(pathFromPublicUrl).filter(Boolean);
+  if (paths.length === 0) return;
+
+  const { error } = await supabase.storage.from(BUCKET).remove(paths);
+  if (error) throw error;
+};
+
+module.exports = { supabase, uploadImageToSupabase, deleteRecipeImages };
