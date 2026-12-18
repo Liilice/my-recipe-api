@@ -2,14 +2,23 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Recipe } from '../api/types';
 import { COLORS } from '../constant/colors';
 import { TEXT_STYLES } from '../constant/fonts';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../navigation/types';
 
 type Props = {
   recipe: Recipe;
 };
 
 const RecipeCard = ({ recipe }: Props) => {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
   return (
-    <TouchableOpacity style={styles.card} onPress={()=> console.log("ptrssed")}>
+    <TouchableOpacity
+      style={styles.card}
+      onPress={() => navigation.navigate('RecipeDetail', { id: recipe.id })}
+    >
       {recipe.thumbnail_url && (
         <Image
           source={{ uri: recipe.thumbnail_url }}
@@ -35,7 +44,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     padding: 14,
     backgroundColor: COLORS.encre,
-
   },
   gradient: {
     ...StyleSheet.absoluteFill,

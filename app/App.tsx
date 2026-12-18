@@ -6,6 +6,11 @@ import {
 import Navigation from './src/StackNavigation';
 import { NavigationContainer } from '@react-navigation/native';
 import MyTabs from './src/StackNavigation';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { RootStackParamList } from './src/navigation/types';
+import RecipeDetailScreen from './src/screen/RecipeDetailScreen';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
@@ -13,7 +18,10 @@ function App() {
   return (
     <NavigationContainer>
       <SafeAreaProvider>
-        <MyTabs />
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Tabs" component={MyTabs} />
+          <Stack.Screen name="RecipeDetail" component={RecipeDetailScreen} />
+        </Stack.Navigator>
       </SafeAreaProvider>
     </NavigationContainer>
   );
