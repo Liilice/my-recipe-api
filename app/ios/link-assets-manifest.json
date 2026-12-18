@@ -1,0 +1,29 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "src/assets/fonts/NunitoSans-Bold.ttf",
+      "sha1": "4dc562bb919c35db7a5f16d41f0d6436fb566430"
+    },
+    {
+      "path": "src/assets/fonts/NunitoSans-ExtraBold.ttf",
+      "sha1": "1664dbde7b30f1904ad400ac1a5a6e9af3316fbb"
+    },
+    {
+      "path": "src/assets/fonts/NunitoSans-Medium.ttf",
+      "sha1": "ae54f1b4efb93e2679d8ef4a90df02afa64a6d47"
+    },
+    {
+      "path": "src/assets/fonts/NunitoSans-Regular.ttf",
+      "sha1": "37bc3a23d05fd518aca9995bc0b899fecf2d6c06"
+    },
+    {
+      "path": "src/assets/fonts/NunitoSans-SemiBold.ttf",
+      "sha1": "2f4b45c0633414d83c713c6dbaf32d3ef4092c19"
+    },
+    {
+      "path": "src/assets/fonts/YoungSerif-Regular.ttf",
+      "sha1": "90dedc68e4c9a21ac6951537fd4889b167a222c0"
+    }
+  ]
+}
