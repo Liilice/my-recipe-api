@@ -9,22 +9,26 @@ const BRAISE_VOILE = 'rgba(194, 72, 27, 0.14)';
 
 const ACTION_ROUTE = 'Add';
 
-const FloatingTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
+const FloatingTabBar = ({
+  state,
+  descriptors,
+  navigation,
+}: BottomTabBarProps) => {
   const insets = useSafeAreaInsets();
 
-  // L'écran « Ajouter » prend tout l'écran : on en sort avec « Annuler ».
-  if (state.routes[state.index].name === ACTION_ROUTE) {
-    return null;
-  }
-
   return (
-    <View style={[styles.wrapper, { bottom: insets.bottom }]} pointerEvents="box-none">
+    <View
+      style={[styles.wrapper, { bottom: insets.bottom }]}
+      pointerEvents="box-none"
+    >
       <View style={styles.bar}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const focused = state.index === index;
           const label =
-            typeof options.tabBarLabel === 'string' ? options.tabBarLabel : route.name;
+            typeof options.tabBarLabel === 'string'
+              ? options.tabBarLabel
+              : route.name;
 
           const onPress = () => {
             const event = navigation.emit({
@@ -45,7 +49,10 @@ const FloatingTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) =
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: focused }}
-                style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.action,
+                  pressed && styles.pressed,
+                ]}
               >
                 <Plus color="#FFFFFF" size={28} strokeWidth={2.5} />
               </Pressable>
@@ -65,7 +72,11 @@ const FloatingTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) =
                 pressed && styles.pressed,
               ]}
             >
-              {options.tabBarIcon?.({ focused, color: COLORS.braise, size: 22 })}
+              {options.tabBarIcon?.({
+                focused,
+                color: COLORS.braise,
+                size: 22,
+              })}
               <Text style={styles.label}>{label}</Text>
             </Pressable>
           );

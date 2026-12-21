@@ -1,7 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import RecipeScreen from './screen/RecipeScreen';
 import AddScreen from './screen/AddScreen';
-import { Book } from 'lucide-react-native';
+import { Book, Plus } from 'lucide-react-native';
 import FloatingTabBar from './components/FloatingTabBar';
 import { TabParamList } from './navigation/types';
 
@@ -25,7 +25,10 @@ function MyTabs() {
       <Tab.Screen
         name="Add"
         component={AddScreen}
-        options={{ tabBarLabel: 'Ajouter' }}
+        options={{
+          tabBarLabel: 'Ajouter',
+          tabBarIcon: ({ color, size }) => <Plus color={color} size={size} />,
+        }}
       />
     </Tab.Navigator>
   );
