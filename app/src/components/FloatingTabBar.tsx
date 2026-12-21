@@ -12,6 +12,11 @@ const ACTION_ROUTE = 'Add';
 const FloatingTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
   const insets = useSafeAreaInsets();
 
+  // L'écran « Ajouter » prend tout l'écran : on en sort avec « Annuler ».
+  if (state.routes[state.index].name === ACTION_ROUTE) {
+    return null;
+  }
+
   return (
     <View style={[styles.wrapper, { bottom: insets.bottom }]} pointerEvents="box-none">
       <View style={styles.bar}>

@@ -3,8 +3,9 @@ import RecipeScreen from './screen/RecipeScreen';
 import AddScreen from './screen/AddScreen';
 import { Book } from 'lucide-react-native';
 import FloatingTabBar from './components/FloatingTabBar';
+import { TabParamList } from './navigation/types';
 
-const Tab = createBottomTabNavigator();
+const Tab = createBottomTabNavigator<TabParamList>();
 
 function MyTabs() {
   return (

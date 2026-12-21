@@ -16,11 +16,12 @@ import { getRecipe } from '../services/recipeService';
 import { useApi } from '../hooks/useApi';
 import { Ingredient, Instruction } from '../api/types';
 import { COLORS } from '../constant/colors';
-import { FONTS, FONT_SIZES, TABULAR_NUMS, TEXT_STYLES } from '../constant/fonts';
-
-const CREME = '#FFF9F3';
-const ENCRE_DOUCE = 'rgba(58, 33, 23, 0.6)';
-const ENCRE_VOILE = 'rgba(58, 33, 23, 0.07)';
+import {
+  FONTS,
+  FONT_SIZES,
+  TABULAR_NUMS,
+  TEXT_STYLES,
+} from '../constant/fonts';
 
 const HERO_HEIGHT = 420;
 
@@ -118,17 +119,30 @@ const RecipeDetailScreen = ({ route, navigation }: Props) => {
       </View>
 
       <View style={[styles.bottomBar, { bottom: insets.bottom }]}>
-        <Pressable
-          style={styles.favoriteButton}
-          accessibilityRole="button"
-          accessibilityLabel="Ajouter aux favoris"
-        >
-          <Heart color={COLORS.encre} size={22} />
-        </Pressable>
-        <Pressable style={styles.cookButton} accessibilityRole="button">
-          <Play color="#FFFFFF" fill="#FFFFFF" size={18} />
-          <Text style={styles.cookLabel}>Cuisiner</Text>
-        </Pressable>
+        {tab === 'etapes' ? (
+          <Pressable style={styles.cookButton} accessibilityRole="button">
+            <Heart color="#FFFFFF" fill="#FFFFFF" size={18} />
+            <Text style={styles.cookLabel}>Sauvegarder</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            style={styles.favoriteButton}
+            accessibilityRole="button"
+            accessibilityLabel="Ajouter aux favoris"
+          >
+            <Heart color={COLORS.encre} size={22} />
+          </Pressable>
+        )}
+        {tab === 'ingredients' && (
+          <Pressable
+            style={styles.cookButton}
+            accessibilityRole="button"
+            onPress={() => setTab('etapes')}
+          >
+            <Play color="#FFFFFF" fill="#FFFFFF" size={18} />
+            <Text style={styles.cookLabel}>Cuisiner</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -196,11 +210,16 @@ const IngredientList = ({ ingredients }: { ingredients: Ingredient[] }) => {
             accessibilityState={{ checked: isChecked }}
             style={[styles.ingredientRow, index > 0 && styles.rowSeparator]}
           >
-            <View style={[styles.checkbox, isChecked && styles.checkboxChecked]}>
+            <View
+              style={[styles.checkbox, isChecked && styles.checkboxChecked]}
+            >
               {isChecked && <Check color="#FFFFFF" size={16} strokeWidth={3} />}
             </View>
             <Text
-              style={[styles.ingredientName, isChecked && styles.ingredientDone]}
+              style={[
+                styles.ingredientName,
+                isChecked && styles.ingredientDone,
+              ]}
             >
               {ingredient.name}
             </Text>
@@ -216,7 +235,9 @@ const StepList = ({ instructions }: { instructions: Instruction[] }) => (
   <View style={styles.steps}>
     {instructions.map((instruction, index) => (
       <View key={index} style={styles.stepCard}>
-        <Text style={styles.stepTitle}>Étape {instruction.step ?? index + 1}</Text>
+        <Text style={styles.stepTitle}>
+          Étape {instruction.step ?? index + 1}
+        </Text>
         <Text style={styles.stepText}>{instruction.text}</Text>
         {instruction.image_url && (
           <Image
@@ -275,7 +296,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: ENCRE_VOILE,
+    backgroundColor: COLORS.encreVoile,
     marginBottom: 16,
   },
   title: {
@@ -294,7 +315,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 14,
     borderRadius: 20,
-    backgroundColor: CREME,
+    backgroundColor: COLORS.creme,
     boxShadow: cardShadow,
   },
   statValue: {
@@ -304,14 +325,14 @@ const styles = StyleSheet.create({
   statLabel: {
     fontFamily: FONTS.texte,
     fontSize: 14,
-    color: ENCRE_DOUCE,
+    color: COLORS.encreDouce,
   },
 
   segmented: {
     flexDirection: 'row',
     padding: 4,
     borderRadius: 999,
-    backgroundColor: ENCRE_VOILE,
+    backgroundColor: COLORS.encreVoile,
     marginBottom: 16,
   },
   segment: {
@@ -321,13 +342,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   segmentActive: {
-    backgroundColor: CREME,
+    backgroundColor: COLORS.creme,
     boxShadow: cardShadow,
   },
   segmentLabel: {
     fontFamily: FONTS.texteBold,
     fontSize: FONT_SIZES.corps,
-    color: ENCRE_DOUCE,
+    color: COLORS.encreDouce,
   },
   segmentLabelActive: {
     color: COLORS.braise,
@@ -335,7 +356,7 @@ const styles = StyleSheet.create({
 
   listCard: {
     borderRadius: 24,
-    backgroundColor: CREME,
+    backgroundColor: COLORS.creme,
     boxShadow: cardShadow,
     overflow: 'hidden',
   },
@@ -371,7 +392,7 @@ const styles = StyleSheet.create({
     color: COLORS.encre,
   },
   ingredientDone: {
-    color: ENCRE_DOUCE,
+    color: COLORS.encreDouce,
     textDecorationLine: 'line-through',
   },
   quantity: {
@@ -388,7 +409,7 @@ const styles = StyleSheet.create({
     gap: 6,
     padding: 16,
     borderRadius: 24,
-    backgroundColor: CREME,
+    backgroundColor: COLORS.creme,
     boxShadow: cardShadow,
   },
   stepTitle: {
@@ -435,7 +456,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: CREME,
+    backgroundColor: COLORS.creme,
     boxShadow: '0 6px 18px rgba(58, 33, 23, 0.12)',
   },
   cookButton: {
