@@ -1,0 +1,17 @@
+# Dépendances : réinstallées dans l'image par `npm ci`
+node_modules
+
+# Secrets : jamais dans l'image, docker-compose les donne au conteneur (env_file)
+.env*
+
+# Git & éditeur
+.git
+.gitignore
+.vscode
+.idea
+
+# Logs & divers
+npm-debug.log*
+.DS_Store
+Dockerfile
+.dockerignore

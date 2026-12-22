@@ -250,7 +250,9 @@ const pickFields = (body, allowed) => {
   }
   if (Object.keys(changes).length === 0) {
     return {
-      error: `Aucun champ à modifier. Champs acceptés : ${Object.keys(allowed).join(", ")}`,
+      error: `Aucun champ à modifier. Champs acceptés : ${Object.keys(
+        allowed
+      ).join(", ")}`,
     };
   }
   return { changes };
@@ -291,7 +293,9 @@ app.patch("/recipes/:id/:section/:position", async (req, res) => {
   const allowed = EDITABLE_ITEM_FIELDS[section];
   if (!allowed) {
     return res.status(404).json({
-      error: `Section inconnue : ${section}. Sections acceptées : ${Object.keys(EDITABLE_ITEM_FIELDS).join(", ")}`,
+      error: `Section inconnue : ${section}. Sections acceptées : ${Object.keys(
+        EDITABLE_ITEM_FIELDS
+      ).join(", ")}`,
     });
   }
   const index = Number(position) - 1;
@@ -327,6 +331,55 @@ app.patch("/recipes/:id/:section/:position", async (req, res) => {
   items[index] = { ...items[index], ...changes };
 
   await updateRecipe(id, { [section]: items }, res);
+});
+
+app.post("/resa", async (req, res) => {
+  const { date, nom } = req.body || {};
+  if (!date || !nom) {
+    return res.status(400).json({ error: "Champs requis : date et nom" });
+  }
+
+  try {
+    const { data: existing, error: selectError } = await supabase
+      .from("resa")
+      .select("*")
+      .eq("date", date)
+      .maybeSingle();
+
+    if (selectError) {
+      console.error("Select failed:", selectError);
+      return res
+        .status(500)
+        .json({ error: "Select failed", details: selectError.message });
+    }
+
+    const query = existing
+      ? supabase
+          .from("resa")
+          .update({
+            nom: [...(existing.nom || []), nom],
+            couvert: (existing.couvert || 0) + 1,
+          })
+          .eq("date", date)
+      : supabase.from("resa").insert({
+          date,
+          nom: [nom],
+          couvert: 1,
+        });
+
+    const { data, error } = await query.select().single();
+
+    if (error) {
+      console.error("Save failed:", error);
+      return res
+        .status(500)
+        .json({ error: "Save failed", details: error.message });
+    }
+
+    res.status(existing ? 200 : 201).json({ resa: data });
+  } catch (error) {
+    handleError(error, res);
+  }
 });
 
 app.listen(port, () => {
