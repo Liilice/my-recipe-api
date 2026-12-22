@@ -1,0 +1,20 @@
+# Dépendances : réinstallées dans l'image par `npm ci`
+node_modules
+
+# Build Next local (refait dans l'image)
+.next
+
+# Variables d'environnement : API_URL est passée au build par docker-compose
+.env*
+
+# Git & éditeur
+.git
+.gitignore
+.vscode
+.idea
+
+# Logs & divers
+npm-debug.log*
+.DS_Store
+Dockerfile
+.dockerignore

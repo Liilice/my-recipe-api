@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* Palette « Braise », la même que dans l'app */
+@theme inline {
+  --color-braise: #c2481b;
+  --color-braise-vive: #e07a2e;
+  --color-braise-pale: #f6dccb;
+  --color-ocre: #9a5b00;
+  --color-encre: #3a2117;
+  --color-fond: #fbefe3;
+  --color-creme: #fff9f3;
+
+  --font-titre: var(--font-young-serif);
+  --font-sans: var(--font-nunito-sans);
+}
+
+body {
+  /* Dégradé pêche du haut de la page */
+  background: linear-gradient(180deg, #fbd9c6 0%, var(--color-fond) 45%);
+  color: var(--color-encre);
+}
+
+/* Animations de la modale mobile : classes animate-slide-up et animate-fade-in */
+@theme {
+  --animate-slide-up: slide-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 0.2s ease-out;
+
+  @keyframes slide-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
